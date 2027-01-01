@@ -16,6 +16,7 @@ import { recordPass, unlockEgg, eggUnlocked, hintDue, EGG_HINTS, overlays, local
 import { branchOf, gitBase, rebase, refreshCounts, serial, type Repo } from './changes.ts'
 import { readDiff } from './diff.ts'
 import { loadTasks, taskListId } from './tasks.ts'
+import { readRegistry } from './registry.ts'
 import { cacheHit, heaviest } from './ctxchart.ts'
 import { tierFor } from './layout.tsx'
 import { renderBand } from './band.tsx'
@@ -97,6 +98,7 @@ let paneSeekless = false
 // Calls between tool.call and its result: a permission dialog names its tool and input but not its id.
 const flying = new Map<string, { tool: string; input: unknown }>()
 let ticker: Timer | undefined
+let registryTick = 0
 let refreshSeq = 0
 const refreshQueue = serial()
 let sessionId = ''
@@ -992,8 +994,13 @@ async function loadLook($: Engine): Promise<string[]> {
 // Elapsed times and agent spinners change with no event behind them, and
 // background subagents keep running after the main turn ends.
 function syncTicker($: Engine) {
-  if (isBusy(model)) ticker ??= $.clock.every(1000, () => { redraw($); void settleTeammates($) })
+  if (isBusy(model)) ticker ??= $.clock.every(1000, () => { redraw($); void settleTeammates($); pollRegistry($) })
   else { ticker?.cancel(); ticker = undefined }
+}
+// Every fifth tick: a record changes at spawn and finish, and each read lists a directory.
+function pollRegistry($: Engine) {
+  if (++registryTick % 5 !== 0 || !sessionId) return
+  void readRegistry(hostOf($), sessionId).then(records => feed($, { type: 'registry', records })).catch(() => {})
 }
 // A named Agent call starts an in-process teammate, whose loop raises no
 // turn.complete of its own: agent.list() going idle is the only sign it is done.

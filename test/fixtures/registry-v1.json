@@ -1,0 +1,1 @@
+{"v": 1, "agent_id": "a3f9c2d17b4e8a01", "parent_agent_id": null, "label": "review wave 3", "start": "2027-01-01T00:17:00.000+02:00", "deadline": "2027-01-01T00:42:00+02:00", "result_file": "/home/user/scratch/review-wave3.md", "predicted_s": 240.0, "arm": "refuse", "is_teammate": false}

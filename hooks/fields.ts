@@ -2,6 +2,7 @@ import { agentsRunning, type Model, type RateLimit } from './model.ts'
 import type { Colors, Theme } from './themes.ts'
 import { localTime } from './eggs.ts'
 import { levelBar } from './levels.ts'
+import { worst } from './registry.ts'
 import { DEFAULT_SETUP, toneFor, type Meter } from './setup.ts'
 
 export const FIELD_IDS = ['activity', 'ctx', '5h', 'week', 'cost', 'model', 'effort', 'agents', 'plan', 'branch', 'changes', 'cwd', 'level', 'music'] as const
@@ -66,8 +67,11 @@ function field(id: FieldId, m: Model, now: number, tzOffset: number, meter: Mete
     case 'model': return m.modelName ? [{ text: m.modelName, color: 'text' }] : undefined
     case 'effort': return m.effort ? [{ text: '◐ ', color: 'dim' }, { text: m.effort, color: 'text' }] : undefined
     case 'agents': {
-      const n = m.agents.filter(a => a.state === 'running').length
-      return n ? [{ text: `${n} agent${n === 1 ? '' : 's'}`, color: 'text' }] : undefined
+      const running = m.agents.filter(a => a.state === 'running')
+      if (!running.length) return undefined
+      const count = `${running.length} agent${running.length === 1 ? '' : 's'}`
+      const extra = worst(m.registry, new Set(running.flatMap(a => (a.agentId ? [a.agentId] : []))), now, tzOffset)
+      return [{ text: count, color: 'text' }, ...(extra ? [{ text: ' · ', color: 'dim' as const }, { text: extra, color: 'fail' as const }] : [])]
     }
     case 'plan': {
       if (!m.plan.length) return undefined

@@ -1,5 +1,6 @@
 import { describeTool, testOutcome, planFrom, editCounts, type PlanItem } from './events.ts'
 import type { Music } from './music/parse.ts'
+import type { RegRec } from './registry.ts'
 export type { PlanItem }
 
 export type Act = { glyph: string; label: string; kind?: string; tone: 'text' | 'dim' | 'read' | 'edit' | 'shell' | 'agent' | 'pass' | 'fail' | 'accent' }
@@ -22,6 +23,8 @@ export type Model = {
   combo: number
   lastTest?: { passed: boolean; at: number }
   limits: RateLimit[]
+  // sundial's spawn records for this session, re-read by register.tsx while busy
+  registry: RegRec[]
   // task ids the plan covered when it folded at a prompt; read through planFold, which says whether the fold still holds
   planFolded?: string[]
   costUsd?: number
@@ -54,6 +57,7 @@ export type Ev =
   // from each main-loop model request; a request without one (a model with no effort support) clears it
   | { type: 'effort'; effort?: string }
   | { type: 'level'; xp: number }
+  | { type: 'registry'; records: RegRec[] }
 
 export const LINGER_MS = 1500
 export const CTX_SAMPLES = 120
@@ -63,8 +67,8 @@ const TONE: Record<string, Act['tone']> = { read: 'read', search: 'read', edit: 
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
 
-export const initialModel = (): Model => ({ working: false, act: { glyph: '✻', label: 'Ready', tone: 'text' }, agents: [], plan: [], files: [], ctxPercent: 0, ctxHistory: [], ctxPeak: 0, compactions: 0, actAt: 0, combo: 0, limits: [] })
-const ARRAYS = ['agents', 'plan', 'files', 'ctxHistory', 'limits'] as const
+export const initialModel = (): Model => ({ working: false, act: { glyph: '✻', label: 'Ready', tone: 'text' }, agents: [], plan: [], files: [], ctxPercent: 0, ctxHistory: [], ctxPeak: 0, compactions: 0, actAt: 0, combo: 0, limits: [], registry: [] })
+const ARRAYS = ['agents', 'plan', 'files', 'ctxHistory', 'limits', 'registry'] as const
 const NUMBERS = ['ctxPercent', 'ctxPeak', 'compactions', 'actAt', 'combo'] as const
 
 // A model read back from $.state or a snapshot may predate fields added since (0.3.1 added
@@ -151,6 +155,7 @@ export function applyEvent(m: Model, ev: Ev): Model {
     case 'effort': return { ...m, effort: ev.effort }
     case 'branch': return { ...m, branch: ev.branch }
     case 'level': return { ...m, xp: ev.xp }
+    case 'registry': return { ...m, registry: ev.records }
     case 'music': return { ...m, music: ev.music }
     case 'needs-you': return { ...m, actAt: ev.at, needsYou: { toolUseId: ev.toolUseId, what: ev.what, before: m.needsYou?.before ?? m.act }, act: { glyph: '!', label: `Needs you: ${ev.what}`, tone: 'fail' } }
     case 'agent-bind': return { ...m, agents: m.agents.map(a => a.key === ev.toolUseId ? { ...a, agentId: ev.agentId } : a) }

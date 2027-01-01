@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- With [sundial](https://github.com/NovusEdge/sundial)'s time-panel mod installed, the `agents` field shows the worst running subagent next to the count, such as one past its deadline or predicted time.
+
 ## [1.2.0] - 2026-10-16
 
 ### Added

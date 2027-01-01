@@ -148,3 +148,14 @@ test('each line is painted on its own: line 2 opens with its own color, not a re
 test('the field choices name / last', () => {
   expect(FIELD_CHOICES).toBe(`${FIELD_IDS.join(', ')}, and / to start a second line`)
 })
+
+test('agents shows the worst registry record beside the count', () => {
+  const now = Date.parse('2027-01-01T00:45:00+02:00')
+  const m: Model = {
+    ...initialModel(),
+    agents: [{ key: 'k1', agentId: 'b', name: 'x', task: '', state: 'running', startedAt: 0 }, { key: 'k2', agentId: 'z', name: 'y', task: '', state: 'running', startedAt: 0 }],
+    registry: [{ agent_id: 'b', label: 'review wave 3', start: '2027-01-01T00:17:00.000+02:00', deadline: '2027-01-01T00:42:00+02:00', predicted_s: 240 }],
+  }
+  expect(plain(m, ['agents'], now, 120)).toBe('2 agents · review wave 3 late 00:42')
+  expect(plain({ ...m, registry: [] }, ['agents'], now, 120)).toBe('2 agents')
+})
